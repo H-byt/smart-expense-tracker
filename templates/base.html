@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}ExpenseIQ{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">💰</div>
+    <div>
+      <div class="logo-text">ExpenseIQ</div>
+      <div class="logo-sub">Smart Tracker</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-label">Overview</div>
+    <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint=='dashboard' %}active{% endif %}">
+      <i class="ti ti-layout-dashboard icon"></i> Dashboard
+    </a>
+    <div class="nav-label">Manage</div>
+    <a href="{{ url_for('expenses') }}" class="nav-link {% if request.endpoint in ['expenses','add_expense','edit_expense'] %}active{% endif %}">
+      <i class="ti ti-receipt icon"></i> Expenses
+    </a>
+    <a href="{{ url_for('budget') }}" class="nav-link {% if request.endpoint=='budget' %}active{% endif %}">
+      <i class="ti ti-target icon"></i> Budget
+    </a>
+    <a href="{{ url_for('reports') }}" class="nav-link {% if request.endpoint=='reports' %}active{% endif %}">
+      <i class="ti ti-chart-bar icon"></i> Reports
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="user-pill">
+      <div class="user-avatar">{{ session.username[0].upper() }}</div>
+      <div>
+        <div class="user-name">{{ session.username }}</div>
+        <div class="user-sub">Personal account</div>
+      </div>
+    </div>
+    <a href="{{ url_for('logout') }}" class="logout-link">
+      <i class="ti ti-logout"></i> Sign out
+    </a>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title">{% block page_title %}{% endblock %}</div>
+      <div class="page-sub">{% block page_sub %}{% endblock %}</div>
+    </div>
+    <div>{% block topbar_action %}{% endblock %}</div>
+  </div>
+  <div class="content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+      <div class="alert alert-{{ cat }}">
+        <i class="ti ti-{% if cat=='success' %}circle-check{% else %}alert-circle{% endif %}"></i>
+        {{ msg }}
+      </div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </div>
+</main>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Expenses — ExpenseIQ{% endblock %}
+{% block page_title %}Expenses{% endblock %}
+{% block page_sub %}All your spending records{% endblock %}
+
+{% block topbar_action %}
+<a href="{{ url_for('add_expense') }}" class="btn btn-primary">
+  <i class="ti ti-plus"></i> Add Expense
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="filter-bar">
+  <form method="GET" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+    <div class="form-group">
+      <label>Month</label>
+      <input type="month" name="month" value="{{ month }}" style="width:160px">
+    </div>
+    <div class="form-group">
+      <label>Category</label>
+      <select name="category" style="width:160px">
+        <option value="">All Categories</option>
+        {% for c in categories %}
+        <option value="{{ c }}" {% if category==c %}selected{% endif %}>{{ cat_icons[c] }} {{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-ghost">Filter</button>
+    <a href="{{ url_for('expenses') }}" class="btn btn-ghost">Reset</a>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">
+      {{ expenses | length }} record{% if expenses|length != 1 %}s{% endif %}
+    </span>
+    <span style="font-family:var(--mono);font-size:15px;font-weight:700;color:var(--danger)">
+      Total: ₹{{ "{:,.2f}".format(total) }}
+    </span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Title</th>
+          <th>Category</th>
+          <th>Note</th>
+          <th style="text-align:right">Amount</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if expenses %}
+          {% for e in expenses %}
+          <tr>
+            <td style="font-size:12px;color:var(--text3)">{{ e.date }}</td>
+            <td style="font-weight:500;color:var(--text)">{{ e.title }}</td>
+            <td><span class="cat-chip">{{ cat_icons.get(e.category,'📦') }} {{ e.category }}</span></td>
+            <td style="font-size:12px;color:var(--text3)">{{ e.note or '—' }}</td>
+            <td style="text-align:right">
+              <span class="amount">₹{{ "{:,.2f}".format(e.amount) }}</span>
+            </td>
+            <td>
+              <div style="display:flex;gap:6px">
+                <a href="{{ url_for('edit_expense', eid=e.id) }}" class="btn btn-ghost btn-sm">
+                  <i class="ti ti-edit"></i>
+                </a>
+                <a href="{{ url_for('delete_expense', eid=e.id) }}" class="btn btn-danger btn-sm"
+                   onclick="return confirm('Delete this expense?')">
+                  <i class="ti ti-trash"></i>
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="6" style="text-align:center;padding:40px;color:var(--text3)">
+              No expenses found for the selected filters.
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

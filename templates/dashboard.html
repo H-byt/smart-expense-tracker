@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — ExpenseIQ{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_sub %}{{ month_name }} overview{% endblock %}
+
+{% block topbar_action %}
+<a href="{{ url_for('add_expense') }}" class="btn btn-primary">
+  <i class="ti ti-plus"></i> Add Expense
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-icon green"><i class="ti ti-calendar-month"></i></div>
+    <div>
+      <div class="stat-value">₹{{ "{:,.0f}".format(month_total) }}</div>
+      <div class="stat-label">This Month</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon blue"><i class="ti ti-sun"></i></div>
+    <div>
+      <div class="stat-value">₹{{ "{:,.0f}".format(today_total) }}</div>
+      <div class="stat-label">Today</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon purple"><i class="ti ti-database"></i></div>
+    <div>
+      <div class="stat-value">₹{{ "{:,.0f}".format(all_time) }}</div>
+      <div class="stat-label">All Time</div>
+    </div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px">
+
+  <!-- Daily trend chart -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="ti ti-trending-up" style="margin-right:6px"></i>Daily Spending</span>
+    </div>
+    <div class="card-body">
+      <canvas id="dailyChart" height="180"></canvas>
+    </div>
+  </div>
+
+  <!-- Category pie chart -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="ti ti-chart-pie" style="margin-right:6px"></i>By Category</span>
+    </div>
+    <div class="card-body">
+      {% if cat_data %}
+        <canvas id="catChart" height="180"></canvas>
+      {% else %}
+        <p style="text-align:center;color:var(--text3);padding:40px 0;font-size:14px">No data this month</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Category breakdown list + Recent -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Category Breakdown</span>
+    </div>
+    <div class="card-body">
+      {% if cat_data %}
+        {% for row in cat_data %}
+        <div style="margin-bottom:14px">
+          <div style="display:flex;justify-content:space-between;margin-bottom:5px;align-items:center">
+            <span style="font-size:13px">{{ cat_icons.get(row.category,'📦') }} {{ row.category }}</span>
+            <span style="font-family:var(--mono);font-size:13px;font-weight:600;color:var(--danger)">
+              ₹{{ "{:,.0f}".format(row.total) }}
+            </span>
+          </div>
+          <div class="progress">
+            <div class="progress-bar pb-green"
+                 style="width:{{ (row.total / month_total * 100) | round if month_total > 0 else 0 }}%"></div>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p style="color:var(--text3);text-align:center;padding:30px 0;font-size:14px">No expenses this month</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Recent Expenses</span>
+      <a href="{{ url_for('expenses') }}" class="btn btn-ghost btn-sm">View all</a>
+    </div>
+    <div style="padding:0">
+      {% if recent %}
+      <table>
+        <tbody>
+          {% for e in recent %}
+          <tr>
+            <td>
+              <div style="font-weight:500;color:var(--text);font-size:13px">{{ e.title }}</div>
+              <div style="font-size:11px;color:var(--text3)">{{ e.date }}</div>
+            </td>
+            <td><span class="cat-chip">{{ cat_icons.get(e.category,'📦') }} {{ e.category }}</span></td>
+            <td style="text-align:right">
+              <span class="amount">₹{{ "{:,.0f}".format(e.amount) }}</span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+        <p style="color:var(--text3);text-align:center;padding:40px;font-size:14px">No expenses yet</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+const gridColor = 'rgba(38,48,71,0.8)';
+const textColor = '#94a3b8';
+
+// Daily chart
+const dailyCtx = document.getElementById('dailyChart');
+if (dailyCtx) {
+  new Chart(dailyCtx, {
+    type: 'bar',
+    data: {
+      labels: {{ daily_labels | tojson }},
+      datasets: [{
+        label: 'Spending',
+        data: {{ daily_values | tojson }},
+        backgroundColor: 'rgba(16,185,129,0.25)',
+        borderColor: '#10b981',
+        borderWidth: 2,
+        borderRadius: 6,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 } } },
+        y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 },
+             callback: v => '₹' + v.toLocaleString() } }
+      }
+    }
+  });
+}
+
+// Category pie
+const catCtx = document.getElementById('catChart');
+if (catCtx) {
+  const catLabels = {{ cat_data | map(attribute='category') | list | tojson }};
+  const catVals   = {{ cat_data | map(attribute='total') | list | tojson }};
+  const colors = ['#10b981','#3b82f6','#8b5cf6','#f59e0b','#ef4444','#06b6d4','#f97316','#84cc16','#ec4899','#6b7280'];
+  new Chart(catCtx, {
+    type: 'doughnut',
+    data: {
+      labels: catLabels,
+      datasets: [{ data: catVals, backgroundColor: colors, borderWidth: 0, hoverOffset: 6 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: {
+        legend: { position: 'right', labels: { color: textColor, font: { size: 11 }, boxWidth: 12 } }
+      }
+    }
+  });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if expense else 'Add' }} Expense{% endblock %}
+{% block page_title %}{{ 'Edit' if expense else 'Add' }} Expense{% endblock %}
+{% block page_sub %}{% if expense %}Update this record{% else %}Record a new expense{% endif %}{% endblock %}
+
+{% block topbar_action %}
+<a href="{{ url_for('expenses') }}" class="btn btn-ghost"><i class="ti ti-arrow-left"></i> Back</a>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:600px">
+<div class="card">
+  <div class="card-header">
+    <span class="card-title"><i class="ti ti-receipt" style="margin-right:6px"></i>Expense Details</span>
+  </div>
+  <div class="card-body">
+    <form method="POST">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Title *</label>
+          <input type="text" name="title" value="{{ expense.title if expense else '' }}"
+                 placeholder="e.g. Lunch at restaurant" required>
+        </div>
+        <div class="form-group">
+          <label>Amount (₹) *</label>
+          <input type="number" name="amount" step="0.01" min="0"
+                 value="{{ expense.amount if expense else '' }}" placeholder="0.00" required>
+        </div>
+        <div class="form-group">
+          <label>Date *</label>
+          <input type="date" name="date" value="{{ expense.date if expense else today }}" required>
+        </div>
+        <div class="form-group">
+          <label>Category *</label>
+          <select name="category" required>
+            {% for c in categories %}
+            <option value="{{ c }}" {% if expense and expense.category==c %}selected{% endif %}>
+              {{ c }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Note</label>
+          <input type="text" name="note" value="{{ expense.note if expense else '' }}"
+                 placeholder="Optional note">
+        </div>
+      </div>
+      <div style="margin-top:22px;display:flex;gap:12px">
+        <button type="submit" class="btn btn-primary">
+          <i class="ti ti-{% if expense %}check{% else %}plus{% endif %}"></i>
+          {{ 'Update' if expense else 'Add Expense' }}
+        </button>
+        <a href="{{ url_for('expenses') }}" class="btn btn-ghost">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+</div>
+{% endblock %}
